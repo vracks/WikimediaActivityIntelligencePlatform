@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.mmdb
+.angular/
+.idea/
+*.log
+coverage/
+.nyc_output/
+.pnpm-debug.log

@@ -1,0 +1,55 @@
+services:
+  kafka:
+    ports:
+      - "9092:9092"
+      - "9094:9094"
+
+  ignite:
+    ports:
+      - "10800:10800"
+      - "8080:8080"
+
+  elasticsearch:
+    ports:
+      - "9200:9200"
+
+  ingestion:
+    build:
+      context: ..
+      dockerfile: docker/ingestion/Dockerfile
+    volumes:
+      - ../shared/src:/app/shared/src
+      - ../ingestion/src:/app/ingestion/src
+    command: ["npx", "tsx", "--watch", "src/main.ts"]
+
+  processor:
+    build:
+      context: ..
+      dockerfile: docker/processor/Dockerfile
+    volumes:
+      - ../shared/src:/app/shared/src
+      - ../processor/src:/app/processor/src
+      - ./maxmind:/app/maxmind:ro
+    command: ["npx", "tsx", "--watch", "src/main.ts"]
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend/Dockerfile
+    ports:
+      - "3000:3000"
+      - "9229:9229"
+    volumes:
+      - ../shared/src:/app/shared/src
+      - ../backend/src:/app/backend/src
+    command: ["npx", "nest", "start", "--watch"]
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend/Dockerfile
+    ports:
+      - "4200:4200"
+    volumes:
+      - ../frontend/src:/app/frontend/src
+    command: ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200", "--proxy-config", "proxy.conf.json"]

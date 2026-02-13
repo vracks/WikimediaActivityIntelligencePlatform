@@ -1,0 +1,16 @@
+{
+  "name": "wikimedia-activity-intelligence-platform",
+  "private": true,
+  "scripts": {
+    "build:shared": "pnpm --filter @wai/shared build",
+    "build:ingestion": "pnpm --filter @wai/ingestion build",
+    "build:processor": "pnpm --filter @wai/processor build",
+    "build:backend": "pnpm --filter @wai/backend build",
+    "build:frontend": "pnpm --filter @wai/frontend build",
+    "build:all": "pnpm build:shared && pnpm build:ingestion && pnpm build:processor && pnpm build:backend && pnpm build:frontend",
+    "dev:ingestion": "pnpm --filter @wai/ingestion dev",
+    "dev:processor": "pnpm --filter @wai/processor dev",
+    "dev:backend": "pnpm --filter @wai/backend dev",
+    "dev:frontend": "pnpm --filter @wai/frontend dev"
+  }
+}

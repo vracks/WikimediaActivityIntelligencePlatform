@@ -1,0 +1,13 @@
+packages:
+  - shared
+  - ingestion
+  - processor
+  - backend
+  - frontend
+
+ignoredBuiltDependencies:
+  - '@nestjs/core'
+  - '@parcel/watcher'
+  - esbuild
+  - lmdb
+  - msgpackr-extract

@@ -1,0 +1,24 @@
+{
+  "name": "@wai/processor",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx --watch src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@wai/shared": "workspace:*",
+    "kafkajs": "^2.2.4",
+    "@maxmind/geoip2-node": "^5.0.0",
+    "apache-ignite-client": "^1.0.0",
+    "@elastic/elasticsearch": "^8.13.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "~5.4.0"
+  }
+}

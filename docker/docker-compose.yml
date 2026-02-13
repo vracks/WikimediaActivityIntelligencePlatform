@@ -1,0 +1,135 @@
+services:
+  kafka:
+    image: apache/kafka:3.7.0
+    container_name: wai-kafka
+    hostname: kafka
+    ports:
+      - "9092:9092"
+      - "9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 6
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+    healthcheck:
+      test: /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  ignite:
+    image: apacheignite/ignite:2.16.0
+    container_name: wai-ignite
+    ports:
+      - "10800:10800"
+    environment:
+      - IGNITE_QUIET=false
+    volumes:
+      - ./ignite/ignite-config.xml:/opt/ignite/apache-ignite/config/default-config.xml
+      - ignite-data:/opt/ignite/apache-ignite/work
+    healthcheck:
+      test: /opt/ignite/apache-ignite/bin/control.sh --baseline || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  elasticsearch:
+    image: elasticsearch:8.13.0
+    container_name: wai-elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: curl -f http://localhost:9200/_cluster/health || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  ingestion:
+    build:
+      context: ..
+      dockerfile: docker/ingestion/Dockerfile
+    container_name: wai-ingestion
+    environment:
+      - KAFKA_BROKERS=kafka:9092
+      - WIKIMEDIA_STREAM_URL=https://stream.wikimedia.org/v2/stream/recentchange
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  processor:
+    build:
+      context: ..
+      dockerfile: docker/processor/Dockerfile
+    container_name: wai-processor
+    environment:
+      - KAFKA_BROKERS=kafka:9092
+      - IGNITE_ENDPOINT=ignite:10800
+      - ELASTICSEARCH_NODE=http://elasticsearch:9200
+      - GEOIP_DB_PATH=/app/maxmind/GeoLite2-City.mmdb
+    volumes:
+      - ./maxmind:/app/maxmind:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      ignite:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend/Dockerfile
+    container_name: wai-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - IGNITE_ENDPOINT=ignite:10800
+      - ELASTICSEARCH_NODE=http://elasticsearch:9200
+      - PORT=3000
+    depends_on:
+      ignite:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend/Dockerfile
+    container_name: wai-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  ignite-data:
+  es-data:

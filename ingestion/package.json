@@ -1,0 +1,23 @@
+{
+  "name": "@wai/ingestion",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx --watch src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@wai/shared": "workspace:*",
+    "eventsource": "^2.0.2",
+    "kafkajs": "^2.2.4",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/eventsource": "^1.1.15",
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "~5.4.0"
+  }
+}
